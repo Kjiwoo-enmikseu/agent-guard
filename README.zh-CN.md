@@ -11,7 +11,7 @@ npx skills add Kjiwoo-enmikseu/agent-guard
 或者把整个目录复制到 `.claude/skills/agent-guard/`。不安装也能直接用计划器：
 
 ```sh
-node scripts/plan.mjs /path/to/project
+node skills/agent-guard/scripts/plan.mjs /path/to/project
 ```
 
 ## 看一个例子
@@ -110,18 +110,18 @@ AI 助手配置
 ## 仓库结构
 
 ```
-SKILL.md              助手读的入口：何时用、四步流程、汇报模板、能改/不能改
-scripts/plan.mjs      只读计划器：判断哪些检查适用，输出命令
-scripts/demo.js       在 examples/demo 上跑一遍计划器
-scripts/build-docs.js 生成 docs/sample-plan.html
-references/checks.md  八个工具：规则编号、参数、JSON 字段、退出码
-references/triage.md  分级口径、常见误报、怎么和用户确认
-references/recipes.md 按场景的步骤（接手 / 发布前 / CI 挂了 / MCP 连不上 / 评估技能）
-examples/demo/        演示项目
-test/                 node:test，针对计划器
-docs/                 静态页面（GitHub Pages）
+skills/agent-guard/          技能包本身，`skills add` 只安装这个目录
+  SKILL.md                   助手读的入口：何时用、四步流程、汇报模板、能改/不能改
+  scripts/plan.mjs           只读计划器：判断哪些检查适用，输出命令
+  references/checks.md       八个工具：规则编号、参数、JSON 字段、退出码
+  references/triage.md       分级口径、常见误报、怎么和用户确认
+  references/recipes.md      按场景的步骤（接手 / 发布前 / CI 挂了 / MCP 连不上 / 评估技能）
+scripts/demo.js              在 examples/demo 上跑一遍计划器
+scripts/build-docs.js        生成 docs/sample-plan.html
+examples/demo/               演示项目
+test/                        node:test，针对计划器
+docs/                        静态页面（GitHub Pages）
 ```
-
 ## 开发
 
 ```sh

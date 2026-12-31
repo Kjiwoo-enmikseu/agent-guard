@@ -13,14 +13,14 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
 const source = path.join(repo, 'examples', 'demo');
-const planScript = path.join(repo, 'scripts', 'plan.mjs');
+const planScript = path.join(repo, 'skills', 'agent-guard', 'scripts', 'plan.mjs');
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-guard-demo-'));
 try {
   fs.cpSync(source, tmp, { recursive: true });
   spawnSync('git', ['init', '-q'], { cwd: tmp, stdio: 'ignore' });
 
-  console.log('$ node scripts/plan.mjs <examples/demo> --no-home');
+  console.log('$ node skills/agent-guard/scripts/plan.mjs <examples/demo> --no-home');
   console.log('');
   const result = spawnSync(process.execPath, [planScript, tmp, '--no-home'], {
     encoding: 'utf8',

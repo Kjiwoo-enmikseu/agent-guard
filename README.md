@@ -9,7 +9,7 @@ npx skills add Kjiwoo-enmikseu/agent-guard
 Or copy the whole directory to `.claude/skills/agent-guard/`. You can also use the planner without installing anything:
 
 ```sh
-node scripts/plan.mjs /path/to/project
+node skills/agent-guard/scripts/plan.mjs /path/to/project
 ```
 
 ## An example
@@ -108,18 +108,18 @@ Calibration for false positives lives in the [triage doc](https://kjiwoo-enmikse
 ## Layout
 
 ```
-SKILL.md              the entry point the agent reads
-scripts/plan.mjs      read-only planner: applicable checks + commands
-scripts/demo.js       runs the planner on examples/demo
-scripts/build-docs.js regenerates docs/sample-plan.html
-references/checks.md  the eight tools: rule IDs, flags, JSON fields, exit codes
-references/triage.md  severity, false positives, how to confirm with the user
-references/recipes.md scenario playbooks
-examples/demo/        demo project
-test/                 node:test for the planner
-docs/                 static pages (GitHub Pages)
+skills/agent-guard/          the skill package installed by `skills add`
+  SKILL.md                   the entry point the agent reads
+  scripts/plan.mjs           read-only planner: applicable checks + commands
+  references/checks.md       the eight tools: rule IDs, flags, JSON fields, exit codes
+  references/triage.md       severity, false positives, how to confirm with the user
+  references/recipes.md      scenario playbooks
+scripts/demo.js              runs the planner on examples/demo
+scripts/build-docs.js        regenerates docs/sample-plan.html
+examples/demo/               demo project
+test/                        node:test for the planner
+docs/                        static pages (GitHub Pages)
 ```
-
 ## Development
 
 ```sh

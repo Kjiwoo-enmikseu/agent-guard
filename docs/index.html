@@ -30,7 +30,7 @@
 <main>
   <h1>agent-guard</h1>
   <p>一个给 AI 助手用的体检入口：在交付、提交、发布或接手一个项目之前，先把会绊倒人的地方找出来。它自己不改代码、不提交、不推送——只是一个 Skill，让助手知道什么时候该跑哪几项检查，以及跑完怎么用一句人话汇报。</p>
-  <p>背后是同一套思路下的八个体检工具：干净克隆、GitHub Actions、环境变量、MCP 配置、AI 助手权限、每轮固定上下文、技能目录与安装前试算。它们各自都能单独跑，难的是「现在这个项目该跑哪几个」。<code>agent-guard</code> 带一个只读计划器 <code>scripts/plan.mjs</code>，看一眼目录结构就告诉你：这次适用哪几项、每项的现成命令是什么、其余项为什么跳过。</p>
+  <p>背后是同一套思路下的八个体检工具：干净克隆、GitHub Actions、环境变量、MCP 配置、AI 助手权限、每轮固定上下文、技能目录与安装前试算。它们各自都能单独跑，难的是「现在这个项目该跑哪几个」。<code>agent-guard</code> 带一个只读计划器 <code>skills/agent-guard/scripts/plan.mjs</code>，看一眼目录结构就告诉你：这次适用哪几项、每项的现成命令是什么、其余项为什么跳过。</p>
   <ul>
     <li><a href="./sample-plan.html">样例计划</a> <span>examples/demo：8 项全中，每条命令可直接复制</span></li>
     <li><a href="./checks.html">八个体检工具速查</a> <span>规则编号、读哪些文件、退出码</span></li>
@@ -41,7 +41,7 @@
   <p class="muted">装进你的 AI 助手（Claude Code、Codex、Cursor 等支持 Agent Skills 的工具）：</p>
   <pre><code>npx skills add Kjiwoo-enmikseu/agent-guard</code></pre>
   <p class="muted">或者直接把整个目录复制到 <code>.claude/skills/agent-guard/</code>。不安装也能先用计划器看一眼：</p>
-  <pre><code>node scripts/plan.mjs /path/to/project</code></pre>
+  <pre><code>node skills/agent-guard/scripts/plan.mjs /path/to/project</code></pre>
   <h2>它解决什么</h2>
   <p>大部分事故不是逻辑写错了，而是这台机器和别人那台不一样：某个文件只在本机有、<code>.env</code> 没被忽略、工作流里少了 <code>permissions</code>、MCP 命令找不到、AI 助手被给了 <code>Bash(*)</code>、<code>AGENTS.md</code> 和一堆技能每轮先吃掉几万 token。单个工具都查得出来，但没人会在每次交付前记得把八个都跑一遍。Skill 的价值就在于：助手看到「准备发布了」「CI 挂了」「帮我检查一下这个项目」时，知道先拿计划，再逐条跑，再把结果分成「必须先处理 / 可以稍后看 / 没查成」三类说出来。</p>
   <h2>八项检查</h2>

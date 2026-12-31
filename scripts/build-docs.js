@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
-const planScript = path.join(repo, 'scripts', 'plan.mjs');
+const planScript = path.join(repo, 'skills', 'agent-guard', 'scripts', 'plan.mjs');
 const source = path.join(repo, 'examples', 'demo');
 
 function escapeHtml(text) {

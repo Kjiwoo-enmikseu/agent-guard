@@ -24,7 +24,7 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm test
       - run: npm run demo
-      - run: node scripts/plan.mjs . --no-home --json > plan.json
+      - run: node skills/agent-guard/scripts/plan.mjs . --no-home --json > plan.json
       - run: node -e "const p=require('./plan.json'); if(!p.checks.some(c=>c.tool==='skill-cost')) process.exit(1)"
       - run: node scripts/build-docs.js
       - run: git diff --exit-code docs/sample-plan.html

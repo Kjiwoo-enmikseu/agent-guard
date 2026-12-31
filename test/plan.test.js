@@ -5,10 +5,10 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { buildPlan, findSkillDirs } from '../scripts/plan.mjs';
+import { buildPlan, findSkillDirs } from '../skills/agent-guard/scripts/plan.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const planScript = path.resolve(here, '..', 'scripts', 'plan.mjs');
+const planScript = path.resolve(here, '..', 'skills', 'agent-guard', 'scripts', 'plan.mjs');
 
 function tmpDir(prefix = 'agent-guard-test-') {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
