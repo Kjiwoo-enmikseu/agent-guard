@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>按场景的步骤 · agent-guard</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6a6a6a; --rule:#dcd7ce; --paper:#fbf9f4; --accent:#0d6e6e; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.65;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+  main { max-width:48rem; margin:0 auto; padding:4rem 1.5rem 5rem; }
+  h1 { font-family: ui-serif, "Songti SC", Georgia, serif; font-size:1.9rem; font-weight:600; margin:0 0 .6rem; }
+  h2 { font-family: ui-serif, "Songti SC", Georgia, serif; font-size:1.2rem; font-weight:600; margin:2.4rem 0 .8rem; }
+  h3 { font-size:1rem; margin:1.8rem 0 .6rem; }
+  p, li { font-size:.96rem; }
+  a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(13,110,110,.35); }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:.88em; background:#f3efe6; padding:.1em .3em; }
+  pre { background:#f3efe6; border-left:2px solid var(--rule); padding:1rem 1.1rem; overflow-x:auto; font-size:.84rem; }
+  pre code { background:none; padding:0; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; margin:1rem 0 1.6rem; }
+  th, td { text-align:left; border-bottom:1px solid var(--rule); padding:.5rem .4rem; vertical-align:top; }
+  blockquote { margin:1rem 0; padding:.2rem 1rem; border-left:2px solid var(--accent); color:var(--muted); }
+  .back { font-size:.9rem; margin-bottom:2rem; display:block; }
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← agent-guard</a>
+<h1>场景步骤（recipes）</h1>
+<p>先跑计划器拿命令，再按场景挑顺序与汇报重点。计划器：</p>
+<pre><code class="language-sh">node &lt;本技能目录&gt;/scripts/plan.mjs &lt;项目目录&gt;
+</code></pre>
+<hr />
+<h2>A. 接手一个项目 / 交付前通用体检</h2>
+<p>适用：用户说「帮我看看这个项目」「接手了别人的仓库」「上线前过一遍」。</p>
+<ol>
+<li>跑计划器里「仓库」组的全部命令：<code>fresh-clone</code> → <code>actions-doctor</code> → <code>env-doctor</code>。</li>
+<li>如果有 AI 配置，再跑「AI 助手配置」组。</li>
+<li>汇报顺序：</li>
+<li>别人克隆后跑不起来的（FC01/FC03/FC04/FC05）</li>
+<li>工作流会泄密钥或提权的（AD01/AD04/AD06/AD07）</li>
+<li>环境变量缺失或泄进 git</li>
+<li>其余警告合并成几行</li>
+<li>这个场景默认<strong>不跑</strong> <code>fresh-clone --run</code>：它要联网装依赖、跑测试，耗时且执行项目代码。除非用户说「顺便看看测试能不能过」，再单独征求同意。</li>
+</ol>
+<h2>B. 准备发布 / 合并 PR 前</h2>
+<p>适用：「准备发版了」「帮我看看这个 PR 能不能合」。</p>
+<ol>
+<li>关注四个地方：</li>
+<li><code>fresh-clone</code>（静态）：新加的文件有没有忘 <code>git add</code>、入口有没有提交</li>
+<li><code>actions-doctor</code>：这次有没有改 <code>.github/workflows</code></li>
+<li><code>env-doctor</code>：新加的变量有没有写进 <code>.env.example</code></li>
+<li>权限：<code>perm-audit</code> / <code>mcpdoctor</code> 只在这次改到了相关配置时才跑</li>
+<li>在 CI 里复现同样的把关（写进汇报的建议里）：
+   ```yaml</li>
+<li>run: npx -y @kjiwoo-enmikseu/fresh-clone@latest . --fail-on error</li>
+<li>run: npx -y @kjiwoo-enmikseu/actions-doctor@latest . --fail-on error</li>
+<li>run: npx -y @kjiwoo-enmikseu/env-doctor@latest . --fail-on error
+   ```</li>
+<li>只报「错误」和「这次改动引入的警告」；历史遗留警告压缩成一句。</li>
+</ol>
+<h2>C. CI 挂了 / 部署失败</h2>
+<p>适用：「为什么 CI 挂了」「deploy 挂了」「别人拉下来跑不起来」。</p>
+<ol>
+<li>先问一句：是<strong>本地能跑、CI 不能</strong>，还是<strong>两边都挂</strong>？（用户没贴日志时）</li>
+<li>本地能跑、CI 不能 → 优先 <code>fresh-clone</code> 的静态结果（大小写 import、幽灵文件），再考虑平台差异（Node 版本、环境变量）。想直接复现：
+   <code>npx -y @kjiwoo-enmikseu/fresh-clone@latest . --run --fail-on none</code>（先说明会在临时目录执行安装与测试、需要联网）。</li>
+<li>两边都挂 / 日志里有环境问题 → <code>env-doctor</code>：引用了没定义的变量、<code>.env</code> 没被忽略导致进程读到了错误的值。</li>
+<li>CI 在工作流本身出错 → <code>actions-doctor</code>：action 退役版本、缺 <code>permissions:</code>、<code>npx</code> 没锁版本。</li>
+<li>输出里如果出现「Cannot find module / ENOENT / Missing script / command not found」，直接对照 <code>fresh-clone --run</code> 的 <code>diagnosis.kind</code> 解释。</li>
+</ol>
+<h2>D. MCP 服务器连不上</h2>
+<p>适用：「MCP 起不来」「Claude Desktop 里工具是灰的」「Cursor 里 MCP 一直转圈」。</p>
+<ol>
+<li>先确定配置在哪：项目里的 <code>.mcp.json</code> / <code>.cursor/mcp.json</code> / <code>.vscode/mcp.json</code>，还是用户级的 <code>~/.claude.json</code>、<code>~/.cursor/mcp.json</code>、<code>claude_desktop_config.json</code>、<code>cline_mcp_settings.json</code>。</li>
+<li>跑 <code>mcpdoctor</code>（项目配置用 <code>.</code>，只有用户级配置用 <code>-g</code>；两处都有可加 <code>-g</code>）。</li>
+<li>按这个顺序读结果（前几类通常是直接原因）：</li>
+<li>配置文件不是合法 JSON（MCP001 一带）→ 改 JSON，注意尾逗号和注释</li>
+<li>顶层键写错（应写在 <code>mcpServers</code> 里）</li>
+<li><code>command</code> 找不到、脚本路径不存在 → 装包或改绝对路径</li>
+<li><code>${VAR}</code> 没定义 → 在启动环境里设置，或写进配置</li>
+<li>Windows 上 <code>npx</code> 起不来 → 用 <code>cmd /c npx ...</code></li>
+<li>明文密钥 / 明文 HTTP / 过期 SSE → 必须先处理或标为风险</li>
+<li>修完让用户重启客户端再试；工具没法替你验证连接是否成功（它只读配置）。</li>
+</ol>
+<h2>E. 体检 AI 助手配置（权限、上下文、技能）</h2>
+<p>适用：「检查一下我的 Claude/Cursor 配置」「AI 助手权限是不是给太大了」「为什么每轮都这么慢/贵」。</p>
+<ol>
+<li><code>perm-audit</code>（项目 settings；要看用户级加 <code>-g</code>）：先报 <code>Bash(*)</code>、<code>bypassPermissions</code>、能读 <code>.env</code> 与 <code>~/.ssh</code>、<code>settings.local.json</code> 没被忽略；其余按「稍后看」。</li>
+<li><code>context-budget</code>：报每轮常驻文件与 token 估算；提醒重复指令（CT01）和包管理器冲突（CT02/CT03）。</li>
+<li><code>context-budget --global</code> 或 <code>context-budget --skills</code>：把用户级说明文件与已装技能元信息算进来。</li>
+<li>有技能目录时 <code>skill-tuner scan &lt;目录&gt;</code>：描述冲突、过长描述、正文行数。</li>
+<li>汇报时把 token 说成「每轮要先付的开销」，给出占比最大的前两三个文件或技能。</li>
+</ol>
+<h2>F. 评估一个技能仓库值不值 / 装之前</h2>
+<p>适用：「这个技能仓库怎么样」「装这几个会不会太多」「和已装的冲突吗」。</p>
+<ol>
+<li>不安装，直接算成本：
+   <code>sh
+   npx -y @kjiwoo-enmikseu/skill-cost@latest add &lt;owner/repo&gt; --fail-on none</code>
+   如果用户只想要其中几个，先看列表再带 <code>--skill &lt;name&gt;</code> 重跑。</li>
+<li>对比已装技能：<code>skill-cost</code> 默认会读项目与家目录的 <code>.claude/skills</code> 等；如果用户的项目里没有、但技能装在别处，用 <code>--installed &lt;目录&gt;</code> 指定。</li>
+<li>再看目录质量：把仓库克隆到临时目录（或本地已有），跑 <code>npx -y skill-tuner@latest scan &lt;目录&gt; --fail-on none</code>。</li>
+<li>汇报：</li>
+<li>全装或所选几个的「每轮常驻 token」与「正文 token」；和已装的总量对比</li>
+<li>重名（错误）与重叠 ≥ 0.45 的对象及共享词；0.45 边缘的注明「词面相似，看过共享词再判断」</li>
+<li>正文特别大（&gt; 4,000 token）或描述超 1,024 字符的技能</li>
+<li>一句结论：建议装哪几个、不建议装哪个；<strong>不替用户执行安装</strong></li>
+</ol>
+<h2>G. 刚装完技能 / 改完配置之后</h2>
+<ol>
+<li>重跑刚才有发现的那几条命令，确认对应发现消失。</li>
+<li>如果装了技能：<code>context-budget --skills</code>（每轮总开销变了多少）+ <code>skill-tuner scan --global</code>（新技能与旧的有没有冲突）。</li>
+<li>汇报「改了什么 → 哪条发现消失 / 还剩几条」，不要重复贴整个报告。</li>
+</ol>
+</main>
+</body>
+</html>

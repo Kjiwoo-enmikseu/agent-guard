@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "notes-db": {
+      "command": "npx",
+      "args": ["-y", "@acme/mcp-notes"],
+      "env": {
+        "NOTES_TOKEN": "demo-placeholder"
+      }
+    }
+  }
+}

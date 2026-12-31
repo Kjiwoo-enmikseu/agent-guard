@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>八个体检工具速查 · agent-guard</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6a6a6a; --rule:#dcd7ce; --paper:#fbf9f4; --accent:#0d6e6e; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.65;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+  main { max-width:48rem; margin:0 auto; padding:4rem 1.5rem 5rem; }
+  h1 { font-family: ui-serif, "Songti SC", Georgia, serif; font-size:1.9rem; font-weight:600; margin:0 0 .6rem; }
+  h2 { font-family: ui-serif, "Songti SC", Georgia, serif; font-size:1.2rem; font-weight:600; margin:2.4rem 0 .8rem; }
+  h3 { font-size:1rem; margin:1.8rem 0 .6rem; }
+  p, li { font-size:.96rem; }
+  a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(13,110,110,.35); }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size:.88em; background:#f3efe6; padding:.1em .3em; }
+  pre { background:#f3efe6; border-left:2px solid var(--rule); padding:1rem 1.1rem; overflow-x:auto; font-size:.84rem; }
+  pre code { background:none; padding:0; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; margin:1rem 0 1.6rem; }
+  th, td { text-align:left; border-bottom:1px solid var(--rule); padding:.5rem .4rem; vertical-align:top; }
+  blockquote { margin:1rem 0; padding:.2rem 1rem; border-left:2px solid var(--accent); color:var(--muted); }
+  .back { font-size:.9rem; margin-bottom:2rem; display:block; }
+</style>
+</head>
+<body>
+<main>
+<a class="back" href="./">← agent-guard</a>
+<h1>工具速查（checks）</h1>
+<p>八个工具都通过 <code>npx -y</code> 运行，不需要预先安装；包名都在 <code>@kjiwoo-enmikseu</code> 作用域下（<code>skill-tuner</code> 是例外，不带作用域）。所有工具都支持 <code>-f json</code>（或 <code>--format json</code>）与 <code>--fail-on none</code>。</p>
+<p>计划器给的是<strong>现成命令</strong>，优先照抄。下表用来理解输出、以及在计划器跑不了时手工挑选。</p>
+<hr />
+<h2>fresh-clone · 干净克隆验收</h2>
+<ul>
+<li>命令：<code>npx -y @kjiwoo-enmikseu/fresh-clone@latest . --fail-on none</code>（加 <code>--run</code> 才会在临时目录里安装并跑测试）</li>
+<li>读：git 索引、工作区、<code>package.json</code>、被跟踪的 JS/TS 源码。默认不执行项目代码。</li>
+<li>规则：</li>
+<li><strong>FC01 幽灵文件</strong>（错误）：被跟踪代码 import / require / readFile / 脚本调用到的文件在磁盘上有，但不在 git 索引里（被 <code>.gitignore</code> 挡住是常见原因）。修：<code>git add</code>（被忽略的 <code>git add -f</code> 或收窄忽略规则）。</li>
+<li><strong>FC02 未跟踪源文件</strong>（警告）：磁盘上有、没被跟踪、也没被忽略的源码文件。修：<code>git add</code> 或加进 <code>.gitignore</code>。</li>
+<li><strong>FC03 import 大小写不一致</strong>（错误）：macOS/Windows 能跑，Linux 上失败。修：按真实文件名改 import。</li>
+<li><strong>FC04 断链</strong>（错误）：被跟踪的软链指向没被跟踪的目标、仓库外或绝对路径。</li>
+<li><strong>FC05 入口文件没进 git</strong>（错误）：<code>main</code>/<code>module</code>/<code>bin</code>/<code>exports</code> 等指向的文件本机有、git 没有。</li>
+<li><strong>FC10 安装失败 / FC11 脚本失败 / FC12 环境问题</strong>：只在 <code>--run</code> 时出现。FC11 消息里会说明「工作区通过、干净副本失败」（错误）还是「两边都失败」（警告），并给出一句根因（缺哪个文件、缺哪个依赖、缺哪个命令）。</li>
+<li>读输出：<code>counts.errors</code>、<code>counts.warnings</code>；<code>run.install.ok</code>、<code>run.scripts[].ok</code>、<code>run.scripts[].diagnosis.kind</code>（<code>phantom-file</code>、<code>undeclared-dependency</code>、<code>missing-script</code>、<code>missing-command</code>、<code>env-file</code>……）。</li>
+<li>注意：<code>--run</code> 会在临时目录里执行项目自己的安装与测试命令，且需要联网；先征得用户同意。示例/演示/夹具目录（<code>examples/</code>、<code>demo/</code> 等）不扫描。</li>
+</ul>
+<h2>actions-doctor · GitHub Actions 工作流</h2>
+<ul>
+<li>命令：<code>npx -y @kjiwoo-enmikseu/actions-doctor@latest . --fail-on none</code></li>
+<li>读：<code>.github/workflows/*.yml|yaml</code>。零依赖、不联网、不执行工作流。</li>
+<li>规则（AD01–AD11）：</li>
+<li><strong>AD01</strong> <code>pull_request_target</code> 里 checkout 了 PR 自己的代码（错误）——fork 改代码就能带着写权限令牌执行；其他 <code>pull_request_target</code> 用法是警告。</li>
+<li><strong>AD02</strong> action 指向分支（<code>@main</code>）是错误；第三方 action 只写标签是警告；40 位 commit SHA 通过；<code>actions/*</code> 的标签放行。</li>
+<li><strong>AD03</strong> <code>permissions: write-all</code>，或整个工作流没写 <code>permissions:</code>（警告）。</li>
+<li><strong>AD04</strong> <code>run:</code> 里直接插 <code>${{ github.event.pull_request.title }}</code> 这类外部文本（错误；<code>${{ inputs.x }}</code> 是警告）。</li>
+<li><strong>AD05</strong> <code>curl ... | bash</code> 之类下载完直接交给 shell（警告）。</li>
+<li><strong>AD06</strong> 工作流里写死 GitHub / npm / AWS / Slack / Google 令牌、API key、私钥（错误）。</li>
+<li><strong>AD07</strong> 响应 PR 的工作流用了 self-hosted runner（错误）。</li>
+<li><strong>AD08</strong> 常见 action 的退役大版本（警告）。</li>
+<li><strong>AD09</strong> 容器镜像没锁 digest / 用了 <code>latest</code>（警告）。</li>
+<li><strong>AD10</strong> 用了 <code>workflow_run</code> 触发（警告）。</li>
+<li><strong>AD11</strong> 密钥放在工作流级 <code>env:</code>，每个 step 都看得见（警告）。</li>
+<li>读输出：<code>findings[].code</code>、<code>file</code>、<code>line</code>、<code>fix</code>（已含修法文本，可直接转述）。</li>
+</ul>
+<h2>env-doctor · 环境变量</h2>
+<ul>
+<li>命令：<code>npx -y @kjiwoo-enmikseu/env-doctor@latest . --fail-on none</code></li>
+<li>读：<code>.env*</code>、<code>.gitignore</code>、git 索引、JS/TS、Python、Go、Ruby、PHP 源码里的环境变量引用。</li>
+<li>查什么：代码引用了但所有 <code>.env*</code> 都没定义的键；<code>.env</code> 没被 <code>.gitignore</code> 挡住或已经被 git 跟踪；<code>.env.example</code> 与代码引用漂移；重复键；空值；示例文件里写着真密钥；引号/空白问题；缺少示例文件。</li>
+<li>注意：<code>.env.example</code> 这类文档文件里出现看似密钥的占位符不算「示例里的真密钥」；代码里读取的键如果由部署平台注入（README 写明）可能是正常告警，转述时说明「若由部署平台注入可忽略」。</li>
+</ul>
+<h2>mcpdoctor · MCP 服务器配置</h2>
+<ul>
+<li>命令：项目配置 → <code>npx -y @kjiwoo-enmikseu/mcpdoctor@latest . --fail-on none</code>；用户级 → 加 <code>-g</code>（或 <code>npx -y @kjiwoo-enmikseu/mcpdoctor -g --fail-on none</code>）。</li>
+<li>读：项目的 <code>.mcp.json</code>、<code>.cursor/mcp.json</code>、<code>.vscode/mcp.json</code>；用户的 <code>~/.claude.json</code>、<code>~/.cursor/mcp.json</code>、<code>~/.codeium/windsurf/mcp_config.json</code>、<code>~/.gemini/settings.json</code>、Claude Desktop 的 <code>claude_desktop_config.json</code>、Cline 的 <code>cline_mcp_settings.json</code>。</li>
+<li>规则（MCP001–MCP015）：非法 JSON、顶层键写错（<code>mcpServers</code> 写成别的）、缺 <code>command</code>、路径不存在、<code>${VAR}</code> 没定义、明文密钥、已废弃的 SSE、<code>npx</code> 没锁版本、同名服务器覆盖、Windows 缺 <code>cmd /c</code>、明文 HTTP、URL 写法错等。</li>
+<li>常见排障顺序：先看 <strong>MCP001 / 顶层键 / 命令路径 / <code>${VAR}</code></strong> 这几类错误，它们通常就是「服务器起不来」的直接原因；密钥类（MCP008 附近）单独标为必须先处理。</li>
+<li>读输出：<code>findings[].code</code>、<code>server</code>（服务器名）、<code>fix</code>。</li>
+</ul>
+<h2>perm-audit · AI 助手权限</h2>
+<ul>
+<li>命令：项目 → <code>npx -y @kjiwoo-enmikseu/perm-audit@latest . --fail-on none</code>；要连用户级一起看加 <code>-g</code>。</li>
+<li>读：<code>.claude/settings.json</code>、<code>.claude/settings.local.json</code>、<code>~/.claude/settings.json</code>（<code>-g</code> 时）。</li>
+<li>规则（PA01–PA15）：通配符 <code>Bash(*)</code>、<code>rm</code>/<code>sudo</code>/<code>curl</code> 等破坏性命令进白名单、写整个磁盘或家目录、能读 <code>.env</code> / <code>~/.ssh</code>、<code>bypassPermissions</code>、<code>mcp__*</code> 全放行、WebFetch 无域名限制、缺 <code>deny</code> 规则、<code>settings.local.json</code> 没被忽略、仓库自带 shell hooks、未知工具名等。</li>
+<li>注意：<code>deny</code> / <code>ask</code> 列表只做语法校验，不报风险；MCP 规则按 <code>mcp__server</code> 与 <code>mcp__server__tool</code> 区分。</li>
+<li>汇报：权限项涉及用户习惯，<strong>只列建议让用户选，不自动改 settings</strong>。</li>
+</ul>
+<h2>context-budget · 每轮固定上下文开销</h2>
+<ul>
+<li>命令：<code>npx -y @kjiwoo-enmikseu/context-budget@latest . --fail-on none</code></li>
+<li>读：项目根部的 <code>AGENTS.md</code>、<code>CLAUDE.md</code>、<code>GEMINI.md</code>、<code>.cursorrules</code>、<code>.windsurfrules</code>、<code>.clinerules</code>、<code>.github/copilot-instructions.md</code>；<code>.cursor/rules/*.mdc</code>（<code>alwaysApply: true</code> 才算常驻）；子目录里的同名文件算条件加载；<code>--global</code> 时加上用户级说明文件与已安装技能的元信息；<code>--skills</code> 只加技能元信息。</li>
+<li>规则（CT01–CT06）：重复指令、多个包管理器并存（如 AGENTS.md 说 pnpm、CLAUDE.md 说 npm）、空泛/过长段落等。</li>
+<li>读输出：每个文件一个 token 估算与行数；<code>INFO</code>/<code>WARN</code> 分开。注意 token 是估算（拉丁约 4 字符 / token，CJK 约 1 字 / token）。</li>
+</ul>
+<h2>skill-tuner · 技能目录</h2>
+<ul>
+<li>命令：<code>npx -y skill-tuner@latest scan &lt;技能目录&gt; --fail-on none</code>；用户级已装技能用 <code>scan --global</code>。</li>
+<li>读：目录下所有 <code>SKILL.md</code>（子目录里的也算）。</li>
+<li>查什么：描述之间的路由冲突（collision matrix）、常驻 token 预算、描述长度（规范上限 1024 字符）、正文行数（建议 &lt; 500 行）、死链、<code>SKILL.md</code> 里写死的个人路径、未被引用的 references 等。</li>
+<li>与 skill-cost 的分工：skill-tuner 管「目录整体质量与路由」，skill-cost 管「装之前这一组技能要花多少 token、和已装的重叠多少」。两者都适用时都跑，汇报时合并说。</li>
+</ul>
+<h2>skill-cost · 装之前的成本与重叠</h2>
+<ul>
+<li>命令：本地技能目录 → <code>npx -y @kjiwoo-enmikseu/skill-cost@latest &lt;技能目录&gt; --fail-on none</code>；如果传的就是已安装的位置（<code>.claude/skills</code> 等），加 <code>--no-installed</code> 避免自己跟自己撞名；GitHub 仓库 → <code>npx -y @kjiwoo-enmikseu/skill-cost@latest add &lt;owner/repo&gt; --fail-on none</code>（只下 tarball，不安装）。</li>
+<li>读：每个 <code>SKILL.md</code> 的 frontmatter 与同目录文件大小；已安装技能从项目的 <code>.claude/skills</code>、<code>.agents/skills</code>、<code>.codex/skills</code>、<code>.opencode/skills</code>、<code>.github/skills</code> 与家目录对应位置读取。</li>
+<li>规则（SC01–SC07）：重名（错误）、触发词重叠 ≥ 0.45（警告，0.20 以上列在重叠表里）、缺 description（错误）/ 缺 name（警告）、超 <code>--budget</code>（错误）、正文 &gt; 4,000 token（警告）、名字与目录不一致（警告）、description &gt; 1,024 字符（警告）。</li>
+<li>读输出：<code>totals.alwaysOnBefore / alwaysOnSelected / alwaysOnAfter / bodyTokens / resourceBytes</code>；<code>selected[].alwaysOn / bodyTokens / resources / closest</code>；<code>overlaps[]</code>；<code>findings[]</code>。</li>
+<li>汇报：把「常驻」说成「每轮对话都要先付的 token」，把「正文」说成「触发时整篇加载的 token」。用户问「装这个值不值」时，用 <code>--skill</code> 只算他打算装的那几个，并对比已装集合。</li>
+</ul>
+<hr />
+<h2>退出码与输出</h2>
+<ul>
+<li>所有工具：<code>0</code> 正常，<code>1</code> 达到 <code>--fail-on</code> 级别（默认 error），<code>2</code> 用法错误或不是目标目录。</li>
+<li>用 <code>--fail-on none</code> 时永远退出 0，发现全在输出里。</li>
+<li><code>-f json</code> 的顶层都有 <code>tool</code>、<code>version</code>、<code>counts: {errors, warnings}</code>、<code>findings: [{code, severity, rule, message, fix, ...}]</code>；个别工具（context-budget、skill-tuner）字段名以各自 README 为准。</li>
+<li>命令跑不起来（<code>npx</code> 无网络、node 版本过低、超时）时：记下命令和最后两行报错，归入「没跑成」，不要猜结果。</li>
+</ul>
+</main>
+</body>
+</html>

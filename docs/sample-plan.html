@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>样例计划 · agent-guard</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6a6a6a; --rule:#dcd7ce; --paper:#fbf9f4; --accent:#0d6e6e; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.65;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+  main { max-width:48rem; margin:0 auto; padding:4rem 1.5rem 5rem; }
+  h1 { font-family: ui-serif, "Songti SC", Georgia, serif; font-size:1.9rem; font-weight:600; margin:0 0 .6rem; }
+  p { font-size:.96rem; margin:0 0 1.2rem; }
+  a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(13,110,110,.35); }
+  pre { background:#f3efe6; border-left:2px solid var(--rule); padding:1.1rem 1.2rem; overflow-x:auto; font-size:.82rem; line-height:1.55; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  .muted { color:var(--muted); font-size:.92rem; }
+</style>
+</head>
+<body>
+<main>
+<a class="muted" href="./">← agent-guard</a>
+<h1>样例计划：examples/demo</h1>
+<p>把一个故意埋了常见问题的示例项目复制到临时目录、<code>git init</code> 之后运行计划器。它只读目录结构，不执行任何检查，八条适用工具就被挑出来，每条都带可以直接复制运行的命令和跳过其他工具的理由。</p>
+<pre><code>agent-guard  ·  8 项检查，0 项跳过
+目标  examples/demo
+
+仓库
+  1. fresh-clone    git 仓库，且是 Node 项目
+     命令  npx -y @kjiwoo-enmikseu/fresh-clone@latest . --fail-on none
+     可选  加 --run 可以只把 git 跟踪的文件复制到临时目录，真跑安装和测试（需要联网）
+  2. actions-doctor .github/workflows 下有 1 个工作流
+     命令  npx -y @kjiwoo-enmikseu/actions-doctor@latest . --fail-on none
+  3. env-doctor     环境文件 .env.example，源码里读取环境变量（src/index.js）
+     命令  npx -y @kjiwoo-enmikseu/env-doctor@latest . --fail-on none
+
+AI 助手配置
+  4. mcpdoctor      项目里有 .mcp.json
+     命令  npx -y @kjiwoo-enmikseu/mcpdoctor@latest . --fail-on none
+     可选  加 -g 可同时检查用户级 MCP 配置
+  5. perm-audit     项目里有 .claude/settings.json
+     命令  npx -y @kjiwoo-enmikseu/perm-audit@latest . --fail-on none
+  6. context-budget 常驻说明文件 AGENTS.md + 1 个 skill
+     命令  npx -y @kjiwoo-enmikseu/context-budget@latest . --fail-on none
+     可选  加 --global 把用户级说明文件和已安装技能的元信息也算进去
+  7. skill-tuner    1 个 SKILL.md（skills/release-notes）
+     命令  npx -y skill-tuner@latest scan skills/release-notes --fail-on none
+  8. skill-cost     1 个 SKILL.md（skills/release-notes）
+     命令  npx -y @kjiwoo-enmikseu/skill-cost@latest skills/release-notes --fail-on none
+     可选  会自动对比项目与家目录里已安装的技能</code></pre>
+<p class="muted">复现：<code>npm run demo</code>。示例项目的文件在 <code>examples/demo/</code>。</p>
+</main>
+</body>
+</html>

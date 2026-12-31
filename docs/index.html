@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-guard</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6a6a6a; --rule:#dcd7ce; --paper:#fbf9f4; --accent:#0d6e6e; }
+  body { margin:0; background:var(--paper); color:var(--ink); line-height:1.65;
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", sans-serif; }
+  main { max-width:44rem; margin:0 auto; padding:5rem 1.5rem 5rem; }
+  h1 { font-family: ui-serif, "Songti SC", Georgia, serif; font-size:2.2rem; font-weight:600; margin:0 0 .4rem; }
+  h2 { font-family: ui-serif, "Songti SC", Georgia, serif; font-size:1.15rem; font-weight:600; margin:2.4rem 0 .8rem; }
+  p { margin:0 0 1.2rem; }
+  .muted { color:var(--muted); font-size:.94rem; }
+  a { color:var(--accent); text-decoration:none; border-bottom:1px solid rgba(13,110,110,.35); }
+  a:hover { border-bottom-color:var(--accent); }
+  ul { list-style:none; padding:0; margin:2.4rem 0 2.4rem; }
+  li { border-top:1px solid var(--rule); padding:.9rem 0; display:flex; gap:1rem; justify-content:space-between; flex-wrap:wrap; }
+  li:last-child { border-bottom:1px solid var(--rule); }
+  li span { color:var(--muted); font-size:.9rem; }
+  pre { background:#f3efe6; border-left:2px solid var(--rule); padding:1rem 1.1rem; overflow-x:auto; font-size:.84rem; }
+  code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; margin:1.2rem 0 1.6rem; }
+  th, td { text-align:left; border-bottom:1px solid var(--rule); padding:.55rem .4rem; vertical-align:top; }
+  th { font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>agent-guard</h1>
+  <p>一个给 AI 助手用的体检入口：在交付、提交、发布或接手一个项目之前，先把会绊倒人的地方找出来。它自己不改代码、不提交、不推送——只是一个 Skill，让助手知道什么时候该跑哪几项检查，以及跑完怎么用一句人话汇报。</p>
+  <p>背后是同一套思路下的八个体检工具：干净克隆、GitHub Actions、环境变量、MCP 配置、AI 助手权限、每轮固定上下文、技能目录与安装前试算。它们各自都能单独跑，难的是「现在这个项目该跑哪几个」。<code>agent-guard</code> 带一个只读计划器 <code>scripts/plan.mjs</code>，看一眼目录结构就告诉你：这次适用哪几项、每项的现成命令是什么、其余项为什么跳过。</p>
+  <ul>
+    <li><a href="./sample-plan.html">样例计划</a> <span>examples/demo：8 项全中，每条命令可直接复制</span></li>
+    <li><a href="./checks.html">八个体检工具速查</a> <span>规则编号、读哪些文件、退出码</span></li>
+    <li><a href="./recipes.html">按场景的步骤</a> <span>接手项目 / 发布前 / CI 挂了 / MCP 连不上</span></li>
+    <li><a href="./triage.html">分级口径与误报话术</a> <span>哪些算必须先处理、哪些可能是误报</span></li>
+    <li><a href="https://github.com/Kjiwoo-enmikseu/agent-guard">源码与文档</a> <span>MIT</span></li>
+  </ul>
+  <p class="muted">装进你的 AI 助手（Claude Code、Codex、Cursor 等支持 Agent Skills 的工具）：</p>
+  <pre><code>npx skills add Kjiwoo-enmikseu/agent-guard</code></pre>
+  <p class="muted">或者直接把整个目录复制到 <code>.claude/skills/agent-guard/</code>。不安装也能先用计划器看一眼：</p>
+  <pre><code>node scripts/plan.mjs /path/to/project</code></pre>
+  <h2>它解决什么</h2>
+  <p>大部分事故不是逻辑写错了，而是这台机器和别人那台不一样：某个文件只在本机有、<code>.env</code> 没被忽略、工作流里少了 <code>permissions</code>、MCP 命令找不到、AI 助手被给了 <code>Bash(*)</code>、<code>AGENTS.md</code> 和一堆技能每轮先吃掉几万 token。单个工具都查得出来，但没人会在每次交付前记得把八个都跑一遍。Skill 的价值就在于：助手看到「准备发布了」「CI 挂了」「帮我检查一下这个项目」时，知道先拿计划，再逐条跑，再把结果分成「必须先处理 / 可以稍后看 / 没查成」三类说出来。</p>
+  <h2>八项检查</h2>
+  <table>
+    <thead><tr><th>工具</th><th>什么时候出现</th><th>查什么</th></tr></thead>
+    <tbody>
+      <tr><td><code>fresh-clone</code></td><td>是 git 仓库</td><td>本机有、git 没有的文件；import 大小写；断链；入口文件；<code>--run</code> 时在干净副本里真跑安装与测试</td></tr>
+      <tr><td><code>actions-doctor</code></td><td><code>.github/workflows/*.yml</code></td><td><code>pull_request_target</code>、脚本注入、没锁版本的 action、过大的令牌权限、写死的密钥</td></tr>
+      <tr><td><code>env-doctor</code></td><td>有 <code>.env*</code> 或源码读取环境变量</td><td>引用了却没定义、<code>.env</code> 没被忽略或已被跟踪、示例文件漂移</td></tr>
+      <tr><td><code>mcpdoctor</code></td><td>MCP 配置（项目或用户级）</td><td>非法 JSON、命令找不到、<code>${VAR}</code> 没值、明文密钥、没锁版本的 npx、同名覆盖</td></tr>
+      <tr><td><code>perm-audit</code></td><td><code>.claude/settings*.json</code></td><td>通配符 Bash、危险命令白名单、写全盘、能读 <code>.env</code> / <code>~/.ssh</code>、跳过确认</td></tr>
+      <tr><td><code>context-budget</code></td><td>AGENTS.md / CLAUDE.md / Cursor 规则 / 技能</td><td>每轮固定付掉的 token、重复指令、多个包管理器并存</td></tr>
+      <tr><td><code>skill-tuner</code></td><td>有 <code>SKILL.md</code></td><td>描述冲突、常驻预算、元数据规范、死链</td></tr>
+      <tr><td><code>skill-cost</code></td><td>有 <code>SKILL.md</code>，或想装某个技能仓库</td><td>每轮常驻 token、正文 token、附带文件体积、与已装技能的触发重叠</td></tr>
+    </tbody>
+  </table>
+  <h2>计划器怎么判断</h2>
+  <p>只看文件在不在，不读内容做猜测（除了在源码里找有没有 <code>process.env</code> 这类读取）。没有 <code>.git</code> 就跳过 <code>fresh-clone</code>；没有 <code>SKILL.md</code> 就跳过两个技能工具；项目里没有、家目录也没有 MCP 配置，就说明 <code>mcpdoctor</code> 这次不用跑。计划器默认连家目录一起看，加 <code>--no-home</code> 只看项目自己；输出加 <code>--json</code> 给程序用。</p>
+  <p>每条命令都带 <code>--fail-on none</code>：工具默认把错误变成退出码 1，加了它助手才能把全部检查跑完再统一汇报，而不是第一条出错就停下。</p>
+  <h2>安全边界</h2>
+  <p>所有体检只读本地文件，除了 <code>npx</code> 下载包，默认不联网；只有 <code>fresh-clone --run</code> 会在临时目录里执行项目自己的安装和测试，跑之前 Skill 会先说明这一点。它不会替用户改文件——要改，先说明改哪几处、得到同意才动手；也永远不提交、不推送、不把读到的密钥值输出到对话里。</p>
+</main>
+</body>
+</html>

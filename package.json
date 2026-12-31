@@ -1,0 +1,29 @@
+{
+  "name": "agent-guard",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A read-only Agent Skill that plans and runs a local pre-delivery checkup: fresh-clone, GitHub Actions, env vars, MCP configs, AI permission settings, context budget, skill routing and skill cost.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "demo": "node scripts/demo.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
+  "keywords": [
+    "agent-skills",
+    "claude-skills",
+    "skill.md",
+    "preflight",
+    "mcp",
+    "github-actions",
+    "context-budget"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kjiwoo-enmikseu/agent-guard.git"
+  },
+  "homepage": "https://kjiwoo-enmikseu.github.io/agent-guard/"
+}
