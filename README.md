@@ -129,3 +129,7 @@ node scripts/build-docs.js
 ```
 
 Zero dependencies, Node ≥ 18.17. MIT licensed.
+
+---
+
+Part of the [Kjiwoo-enmikseu agent toolchain](https://kjiwoo-enmikseu.github.io/) — flagship tools: **[agent-guard](https://github.com/Kjiwoo-enmikseu/agent-guard)** (pre-delivery checkup entry) and **[skill-tuner](https://github.com/Kjiwoo-enmikseu/skill-tuner)** (skill catalog audit). MIT.
